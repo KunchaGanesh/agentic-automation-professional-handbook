@@ -300,18 +300,27 @@ echo .env&gt;&gt; .gitignore</code></pre>
           <div class="adm-title">📝 Notes</div>
           <div class="adm-body">Keep the final dot after <code>--dir</code>; without it the command fails with <i>Option '--dir' requires an argument</i>. Ignore the suggested <code>uipath run agent</code> hint — you replace <code>main.py</code> next.</div>
         </div>
-        <p>Pin the same telemetry version for the cloud run. Open <code>pyproject.toml</code> (<code>notepad .\pyproject.toml</code> in PowerShell, <code>notepad pyproject.toml</code> in Command Prompt) and make the <code>dependencies</code> list look like this, then save and close Notepad:</p>
+        <p>Pin the same telemetry version for the cloud run. Run this command in the same activated window (same in both shells). It adds the line to <code>pyproject.toml</code> for you; there is nothing to paste into Notepad:</p>
         <div class="copy-wrap">
           <button class="copy-btn" type="button" title="Copy to clipboard" aria-label="Copy to clipboard" onclick="copyCodeBlock(this, 'gen-code-10b')"></button>
 <div class="highlight">
-          <div class="filename">pyproject.toml (dependencies only)</div>
-          <pre id="gen-code-10b"><code>dependencies = [
-    "uipath-langchain[bedrock,vertex]&gt;=0.20.0, &lt;0.21.0",
+          <div class="filename">PowerShell / Command Prompt</div>
+          <pre id="gen-code-10b"><code>uv add --frozen "opentelemetry-sdk&lt;1.46"</code></pre>
+        </div>
+        </div>
+        <p>Check it with <code>Get-Content pyproject.toml</code> (PowerShell) or <code>type pyproject.toml</code> (Command Prompt). The <code>dependencies</code> list should now contain:</p>
+        <div class="highlight">
+          <div class="filename">Expected in pyproject.toml (do not type this into the shell)</div>
+          <pre><code>dependencies = [
     "opentelemetry-sdk&lt;1.46",
+    "uipath-langchain[bedrock,vertex]&gt;=0.20.0, &lt;0.21.0",
 ]</code></pre>
         </div>
+        <p>Studio Web and Orchestrator install the agent's packages from <code>pyproject.toml</code>. Without this line the deployed agent can fail with the same <i>LoggingHandler</i> error when Maestro runs it, even though it worked on your machine. <code>--frozen</code> only edits the file: it does not reinstall anything, and running it twice does not add the line twice.</p>
+        <div class="adm note">
+          <div class="adm-title">📝 Pasted the dependencies lines into the shell?</div>
+          <div class="adm-body">If you see <i>dependencies : The term 'dependencies' is not recognized</i> or a <code>&gt;&gt;</code> prompt, press <b>Ctrl+C</b>. Nothing was changed. Then run the <code>uv add</code> command above.</div>
         </div>
-        <p>Studio Web and Orchestrator install the agent's packages from <code>pyproject.toml</code>. Without this line the deployed agent can fail with the same <i>LoggingHandler</i> error when Maestro runs it, even though it worked on your machine.</p>
         <div class="checklist">
           <div class="row"><span class="box"></span><div>Scaffold created in the project folder.</div></div>
           <div class="row"><span class="box"></span><div><code>pyproject.toml</code> includes <code>"opentelemetry-sdk&lt;1.46"</code>.</div></div>
