@@ -128,9 +128,9 @@ uip tools install @uipath/codedagent-tool</code></pre>
           <button class="copy-btn" type="button" title="Copy to clipboard" aria-label="Copy to clipboard" onclick="copyCodeBlock(this, 'gen-code-4')"></button>
 <div class="highlight">
           <div class="filename">PowerShell</div>
-          <pre id="gen-code-4"><code>mkdir "$HOME\Settlement_Coded_Agent"
+          <pre id="gen-code-4"><code>mkdir "$HOME\Settlement_Coded_Agent" -Force
 cd "$HOME\Settlement_Coded_Agent"
-uv venv --python 3.13
+uv venv --python 3.13 --clear
 .\.venv\Scripts\Activate.ps1</code></pre>
         </div>
         </div>
@@ -141,7 +141,7 @@ uv venv --python 3.13
           <pre id="gen-code-5"><code>set "AGENT_ROOT=%USERPROFILE%\Settlement_Coded_Agent"
 if not exist "%AGENT_ROOT%" mkdir "%AGENT_ROOT%"
 cd /d "%AGENT_ROOT%"
-uv venv --python 3.13
+uv venv --python 3.13 --clear
 call .venv\Scripts\activate.bat</code></pre>
         </div>
         </div>
@@ -151,7 +151,7 @@ call .venv\Scripts\activate.bat</code></pre>
         </div>
         <div class="adm note">
           <div class="adm-title">📝 Notes</div>
-          <div class="adm-body">If uv asks <i>A virtual environment already exists at .venv. Do you want to replace it?</i>, answer <code>y</code> at that prompt only. If PowerShell blocks activation, run <code>Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass</code> in the same window and activate again.</div>
+          <div class="adm-body"><code>--clear</code> replaces an old <code>.venv</code> without asking, so a repeat attempt always starts clean. If PowerShell blocks activation, run <code>Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass</code> in the same window and activate again.</div>
         </div>
         <div class="checklist">
           <div class="row"><span class="box"></span><div>Created <code>Settlement_Coded_Agent</code> and activated <code>.venv</code>.</div></div>
@@ -167,12 +167,16 @@ call .venv\Scripts\activate.bat</code></pre>
           <button class="copy-btn" type="button" title="Copy to clipboard" aria-label="Copy to clipboard" onclick="copyCodeBlock(this, 'gen-code-6')"></button>
 <div class="highlight">
           <div class="filename">PowerShell / Command Prompt</div>
-          <pre id="gen-code-6"><code>uv pip install "uipath-langchain[bedrock,vertex]&gt;=0.20.0,&lt;0.21.0"
-uv pip install uipath-dev
+          <pre id="gen-code-6"><code>uv pip install --link-mode=copy "uipath-langchain[bedrock,vertex]&gt;=0.20.0,&lt;0.21.0" "opentelemetry-sdk&lt;1.46"
+uv pip install --link-mode=copy uipath-dev "opentelemetry-sdk&lt;1.46"
 uip codedagent setup --force</code></pre>
         </div>
         </div>
         <p>Expected result: both installs complete without an error, and setup shows <b>Result: Success</b>, <b>Code: CodedAgentsSetup</b> and a <b>PythonPath</b> that points to the <code>.venv</code> folder.</p>
+        <div class="adm warn">
+          <div class="adm-title">⚠️ Why the extra options?</div>
+          <div class="adm-body"><b>opentelemetry-sdk&lt;1.46</b>: version 1.46 (released in December 2026) breaks the <code>uipath</code> package with <i>ImportError: cannot import name 'LoggingHandler' from 'opentelemetry.sdk._logs'</i>. <b>--link-mode=copy</b>: avoids the uv error <i>failed to hardlink file … (os error 396)</i>, which stops the install halfway and later shows up as <i>No module named 'uipath.platform.common'</i>. If you already see either error, run both <code>uv pip install</code> lines above again in the same activated window, then run <code>uip codedagent setup --force</code>.</div>
+        </div>
         <figure>
           <div class="shot">
             <div class="chrome">
@@ -227,14 +231,13 @@ uip codedagent setup --force</code></pre>
       <div class="body">
         <h3>Save your project ID to .env</h3>
         <p>Use the project ID you copied in Studio Web. <code>.env</code> must contain only <code>UIPATH_PROJECT_ID=</code> followed by the plain ID — no quotes, no spaces and no <code>%</code> signs.</p>
-        <p><b>PowerShell</b> — run the first line, paste your ID at the prompt and press Enter, then run the other two lines:</p>
+        <p><b>PowerShell</b> — replace <code>YOUR_PROJECT_ID</code> with your own ID. Keep the single quotes and do not add a <code>$</code>:</p>
         <div class="copy-wrap">
           <button class="copy-btn" type="button" title="Copy to clipboard" aria-label="Copy to clipboard" onclick="copyCodeBlock(this, 'gen-code-8')"></button>
 <div class="highlight">
           <div class="filename">PowerShell</div>
-          <pre id="gen-code-8"><code>$projectId = Read-Host "Paste your unique Studio Web project ID"
-Set-Content -Path .env -Value "UIPATH_PROJECT_ID=$projectId"
-Add-Content -Path .gitignore -Value ".env"</code></pre>
+          <pre id="gen-code-8"><code>Set-Content -Path .env -Value 'UIPATH_PROJECT_ID=YOUR_PROJECT_ID'
+Add-Content -Path .gitignore -Value '.env'</code></pre>
         </div>
         </div>
         <p><b>Command Prompt</b> — replace <code>YOUR_PROJECT_ID</code> with your own ID (no space before <code>&gt;</code>):</p>
@@ -260,8 +263,8 @@ echo .env&gt;&gt; .gitignore</code></pre>
         </figure>
         <p>Check the file before you continue (<code>Get-Content .env</code> in PowerShell, <code>type .env</code> in Command Prompt). Expected: <code>UIPATH_PROJECT_ID=1a2b3c4d-1111-2222-3333-444455556666</code> with your own ID.</p>
         <div class="adm warn">
-          <div class="adm-title">⚠️ No % signs</div>
-          <div class="adm-body">In Command Prompt do not wrap the ID in % signs (for example <code>%1a2b3c4d-...%</code>). It is written to .env literally and <code>push</code> later fails with HTTP 400.</div>
+          <div class="adm-title">⚠️ No % or $ signs</div>
+          <div class="adm-body">In Command Prompt do not wrap the ID in % signs (for example <code>%1a2b3c4d-...%</code>): it is written to .env literally and <code>push</code> later fails with HTTP 400. In PowerShell do not put a <code>$</code> in front of the ID or use double quotes: PowerShell treats <code>$1a2b3c4d</code> as an empty variable, so .env ends up with only part of the ID (for example <code>UIPATH_PROJECT_ID=-1111-2222-...</code>). If <code>Get-Content .env</code> shows anything other than your full ID, run the <code>Set-Content</code> line again.</div>
         </div>
         <div class="checklist">
           <div class="row"><span class="box"></span><div><code>.env</code> contains my own plain project ID.</div></div>
@@ -297,8 +300,21 @@ echo .env&gt;&gt; .gitignore</code></pre>
           <div class="adm-title">📝 Notes</div>
           <div class="adm-body">Keep the final dot after <code>--dir</code>; without it the command fails with <i>Option '--dir' requires an argument</i>. Ignore the suggested <code>uipath run agent</code> hint — you replace <code>main.py</code> next.</div>
         </div>
+        <p>Pin the same telemetry version for the cloud run. Open <code>pyproject.toml</code> (<code>notepad .\pyproject.toml</code> in PowerShell, <code>notepad pyproject.toml</code> in Command Prompt) and make the <code>dependencies</code> list look like this, then save and close Notepad:</p>
+        <div class="copy-wrap">
+          <button class="copy-btn" type="button" title="Copy to clipboard" aria-label="Copy to clipboard" onclick="copyCodeBlock(this, 'gen-code-10b')"></button>
+<div class="highlight">
+          <div class="filename">pyproject.toml (dependencies only)</div>
+          <pre id="gen-code-10b"><code>dependencies = [
+    "uipath-langchain[bedrock,vertex]&gt;=0.20.0, &lt;0.21.0",
+    "opentelemetry-sdk&lt;1.46",
+]</code></pre>
+        </div>
+        </div>
+        <p>Studio Web and Orchestrator install the agent's packages from <code>pyproject.toml</code>. Without this line the deployed agent can fail with the same <i>LoggingHandler</i> error when Maestro runs it, even though it worked on your machine.</p>
         <div class="checklist">
           <div class="row"><span class="box"></span><div>Scaffold created in the project folder.</div></div>
+          <div class="row"><span class="box"></span><div><code>pyproject.toml</code> includes <code>"opentelemetry-sdk&lt;1.46"</code>.</div></div>
         </div>
       </div>
     </div>
@@ -383,6 +399,8 @@ Return exactly:
 
 Allowed insurance types: Medical, Stolen, Theft, Water Damage, Vehicle, Fire.
 Allowed coverage values: Full, Partial.
+If insurance_type is not one of the allowed types, return "Unknown" for insurance_type.
+If coverage is not clearly Full or Partial (for example Extended or Basic), return "Unknown" for coverage.
 """
 
     try:
@@ -495,7 +513,7 @@ graph = builder.compile()</code></pre>
             <tr><td><b>Imports</b></td><td><code>json</code> and <code>re</code> to read the model's answer, LangChain message types, LangGraph's <code>StateGraph</code>, Pydantic's <code>BaseModel</code> and <code>UiPathChatAnthropicBedrock</code> — the UiPath LLM Gateway client for Claude.</td></tr>
             <tr><td><code>GraphState</code> (inputs)</td><td>The five fields Maestro sends: <code>insurance_type</code>, <code>coverage</code>, <code>claim_amount</code>, <code>policy_status</code>, <code>fraud_verdict</code>. <code>uip codedagent init</code> turns these into the agent's input schema.</td></tr>
             <tr><td><code>GraphOutput</code> (outputs)</td><td>The four fields returned to Maestro: <code>eligible</code>, <code>settlement_percentage</code>, <code>settlement_amount</code>, <code>message</code>.</td></tr>
-            <tr><td><b>1 · Ask the LLM to normalize</b></td><td>Inside <code>settle_claim</code> the model gets the free-text type and coverage and must reply with JSON using only the allowed values (Medical, Stolen, Theft, Water Damage, Vehicle, Fire / Full, Partial).</td></tr>
+            <tr><td><b>1 · Ask the LLM to normalize</b></td><td>Inside <code>settle_claim</code> the model gets the free-text type and coverage and must reply with JSON using only the allowed values (Medical, Stolen, Theft, Water Damage, Vehicle, Fire / Full, Partial), or <code>Unknown</code> when a value does not fit, so an unsupported value such as <i>Extended</i> is rejected instead of being guessed as Full.</td></tr>
             <tr><td><b>2 · Read the answer safely</b></td><td>A regular expression pulls the <code>{...}</code> block out of the reply and <code>json.loads</code> parses it. If anything fails, the agent returns <i>manual review</i> with a zero settlement instead of guessing.</td></tr>
             <tr><td><b>3 · Business rules, in order</b></td><td>Not eligible when the policy is not <b>Active</b>, the fraud verdict is <b>SUSPEND</b> or <b>REJECT</b>, the type is not in the allowed list, the coverage is not Full or Partial, or the amount is zero or less. Each rule returns a clear message.</td></tr>
             <tr><td><b>4 · Calculate</b></td><td>Full coverage pays <b>95%</b>, Partial pays <b>90%</b>; the amount is rounded to 2 decimals in Python, never by the model.</td></tr>
